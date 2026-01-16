@@ -42,53 +42,6 @@ void close(Graphics& gfx)
     SDL_Quit();
 }
 
-// void testGraphics()
-// {
-
-//     if(SDL_Init(SDL_INIT_VIDEO) != 0)
-//     {
-//         std::cerr << "SDL_Init failed: " << SDL_GetError() << std::endl;
-//         return;
-//     }
-
-//     SDL_Window* window = SDL_CreateWindow(
-//         "chip8emu",
-//         SDL_WINDOWPOS_CENTERED,
-//         SDL_WINDOWPOS_CENTERED,
-//         640, 320,
-//         SDL_WINDOW_SHOWN
-//     );
-
-//     if(!window)
-//     {
-//         std::cerr << "Window failed: " << SDL_GetError() << std::endl;
-//         return;
-//     }
-
-//     SDL_Renderer* renderer = SDL_CreateRenderer(
-//         window, -1, SDL_RENDERER_ACCELERATED
-//     );
-
-//     //clear screen
-//     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-//     SDL_RenderClear(renderer);
-
-//     //draw a white pixel (scaled)
-//     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-//     SDL_Rect pixel = {10 * 10, 5 * 10, 10, 10};
-//     SDL_RenderFillRect(renderer, &pixel);
-
-//     //show pixel
-//     SDL_RenderPresent(renderer);
-
-//     //keep window open for 2 seconds
-//     SDL_Delay(2000);
-
-//     SDL_DestroyRenderer(renderer);
-//     SDL_DestroyWindow(window);
-//     SDL_Quit();
-// }
-
 void renderDisplay(SDL_Renderer* renderer,
                    const std::array<std::array<bool, 64>, 32>& display)
 {

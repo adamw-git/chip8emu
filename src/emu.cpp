@@ -13,22 +13,6 @@
 #include <chrono> //for fps
 #include <thread> //for fps
 
-
-// class emu
-// {
-    // public:
-    //     std::array<uint8_t, 4096> mem{};
-    //     uint16_t pc = 0x200; //program counter (ROM data starts at 0x200)
-    //     uint16_t I; //index register (points to locations in mem)
-    //     uint8_t dt = 0; //delay timer
-    //     uint8_t st = 0; //sound timer
-    //     std::array<uint8_t, 16> v{}; //variable registers
-    //     std::stack<uint16_t> cs; //call stack
-
-    //     std::array<std::array<bool, 64>, 32> display{}; //64x32 pixel display
-
-    // std::size_t font_space = 0x050;
-    //set font
 emu::emu() 
 {
     static constexpr uint8_t fontset[80] = 
@@ -51,7 +35,7 @@ emu::emu()
             0xF0, 0x80, 0xF0, 0x80, 0x80  // F
         };
 
-
+    //copy font into memory
     std::copy(
         std::begin(fontset),
         std::end(fontset),
@@ -62,7 +46,6 @@ emu::emu()
 //contains the font data)  
 }
     
-// };
 
 uint16_t fetchInst(emu& E)
 {
@@ -146,7 +129,6 @@ void decodeInst(emu& E, uint16_t inst)
                 E.pc = E.pc + 2; //skip the next instruction
             }
             break;
-            break;
         }
         case 0x5000: //5XY0 skip instruction if VX=VY
         {
@@ -164,70 +146,47 @@ void decodeInst(emu& E, uint16_t inst)
         {
             std::cout << "Set register " << ((inst & 0x0F00) >> 8) <<  " to " << (inst & 0x00FF) << std::endl;
             E.v[(inst & 0x0F00) >> 8] = inst & 0x00FF; 
-            // switch(inst) 
-            // {
-            //     case 0x6XNN: //set register VX
-            //         break;
-            //     default:
-            //         break;
-            // }
             break;
         }
         case 0x7000:
         {
             std::cout << "Add " << (inst & 0x00FF) << " to register " << ((inst & 0x0F00) >> 8) << std::endl;
             E.v[(inst & 0x0F00) >> 8] += inst & 0x00FF; 
-            // switch(inst)
-            // {
-            //     case 0x7XNN: //add value to register VX
-            //         break;
-            //     default:
-            //         break;
-            // }
             break;
         }
         case 0x8000:
         {
             std::cout << "Inst is a logic/arithmetic instruction" << std::endl;
             uint8_t last_byte = inst & 0x000F;
+            uint8_t X = (inst & 0x0F00) >> 8;
+            uint8_t VY = E.v[(inst & 0x00F0) >> 4];
             switch(last_byte) {
                 case 0x0:  // 8XY0: set VX to VY
                 {
-                    
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     E.v[X] = VY;
                     std::cout << "Set V" << X << "to " << VY << std::endl;
                     break;
                 }
                 case 0x1: // 8XY1: Binary OR of VX and VY
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     E.v[X] = E.v[X] | VY;
                     std::cout << "Set V" << X << " to OR of VX and VY" << std::endl;
                     break;
                 }
                 case 0x2: // 8XY2: Binary AND of VX and VY
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     E.v[X] = E.v[X] & VY;
                     std::cout << "Set V" << X << " to AND of VX and VY" << std::endl;
                     break;
                 }
                 case 0x3: // 8XY3: Binary XOR of VX and VY
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     E.v[X] = E.v[X] ^ VY;
                     std::cout << "Set V" << X << " to XOR of VX and VY" << std::endl;
                     break;  
                 }
                 case 0x4: // 8XY3: Add of VX and VY
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     uint16_t result = E.v[X] + VY;
                     if(result > 255)
                     {
@@ -244,8 +203,6 @@ void decodeInst(emu& E, uint16_t inst)
                 }
                 case 0x5: // VX = VX - VY
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     if(E.v[X] > VY)
                     {
                         std::cout << "Overflow: carry flag bit set" << std::endl;
@@ -262,9 +219,6 @@ void decodeInst(emu& E, uint16_t inst)
                 }
                 case 0x6: // shift VX 1 bit to the right    
                 {
-                    int8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
-
                     E.v[X] = VY;
                     if(VY & 0x1 == 0x1)
                     {
@@ -281,8 +235,6 @@ void decodeInst(emu& E, uint16_t inst)
                 }
                 case 0x7: // VX = VY - VX
                 {
-                    uint8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
                     if(VY > E.v[X])
                     {
                         std::cout << "Overflow: carry flag bit set" << std::endl;
@@ -298,9 +250,6 @@ void decodeInst(emu& E, uint16_t inst)
                 }
                 case 0xE: //shift one bit to the left
                 {
-                    int8_t X = (inst & 0x0F00) >> 8;
-                    uint8_t VY = E.v[(inst & 0x00F0) >> 4];
-
                     E.v[X] = VY;
                     if(VY & 0x8 == 0x8)
                     {
@@ -338,13 +287,6 @@ void decodeInst(emu& E, uint16_t inst)
         {
             std::cout << "Set register index I to " << (inst & 0x0FFF) << std::endl;
             E.I = inst & 0x0FFF;
-            // switch(inst)
-            // {
-            //     case 0xANNN: //set register index I
-            //         break;
-            //     default;
-            //         break;
-            // }
             break;
         }
         case 0xB000: //jump with offset
@@ -363,7 +305,7 @@ void decodeInst(emu& E, uint16_t inst)
             std::cout << "Placed random number " << E.v[X] << "into V" << X << std::endl;
             break;
         }
-        case 0xD000: //DXYN: draw
+        case 0xD000: //DXYN: draw pixel onto screen
         {
             std::cout << "Draw" << std::endl;
             //for display array it goes [Y][X] not [X][Y]
@@ -378,44 +320,23 @@ void decodeInst(emu& E, uint16_t inst)
 
             for(int i = 0; i < N; i++)
             {
-                // if(Y > 31)
-                // {
-                //     break;
-                // }
                 current_byte = E.mem[E.I + i];
                 for(int j = 0; j < 8; j++)
                 {
-                    // if(X > 63)
-                    // {
-                    //     break;
-                    // }
                     bool current_pixel = (current_byte >> (7-j)) & 0x1;
                     if(!current_pixel)
                     {
                         continue;
                     }
-
                     uint8_t X = (X0 + j) % 64;
                     uint8_t Y = (Y0 + i) % 32;
                     if(E.display[Y][X])
                     {
-                        //E.display[Y][X] = false;
                         E.v[0xF] = 1;
                     }
                     E.display[Y][X] ^= true;
-                    // X = X + 1;
-
                 }
-                // X = X - 8;
-                // Y = Y + 1;
             }
-            // switch(inst)
-            // {
-            //     case 0xDXYN: //display/draw
-            //         break;
-            //     default:
-            //         break;
-            // }
             break;
         }
         case 0xE000: //skip instructions
@@ -483,10 +404,6 @@ void decodeInst(emu& E, uint16_t inst)
                 }
                 case 0x0A: //wait for key input (valid keys are 0 - F)
                 {
-                    // if(!E.keys[VX])
-                    // {
-                    //     E.pc = E.pc - 2; //if key is not pressed, decrement PC by 2 so instruction repeats
-                    // }
                     bool keyPressed = false;
 
                     for (int k = 0; k < 16; k++) {
@@ -555,7 +472,6 @@ void executeBin(emu& E, std::vector<uint8_t> bytes)
     std::cout << "executeBin called" << std::endl;
     for (int i = 0; i < bytes.size(); i++) {
             E.mem[0x200+i] = bytes[i];
-            //std::cout << "mem looks like" << E.mem[0x200+i] << std::endl;
         }
 
     //create renderer
@@ -600,8 +516,6 @@ void executeBin(emu& E, std::vector<uint8_t> bytes)
         }
     }
 
-    // SDL_DestroyWindow(window);
-    // SDL_Quit();
     close(gfx);
 }
 

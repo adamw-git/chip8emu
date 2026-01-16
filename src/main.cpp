@@ -4,19 +4,15 @@
 #include <fstream>
 #include <iterator>
 #include <vector>
-#include <SDL.h>
 
 int main(int argc, char *argv[])
 {
-    
-    //test graphics
-    //testGraphics();
     
     //read in file (first 3584 bytes as that is all that will fit in memory)
     char *filename = argv[1];
     emu Emu;
 
-    std::ifstream input(filename, std::ios::binary);
+    std::ifstream input(filename, std::ios::binary); //file input
 
     if(!input)
     {
@@ -30,11 +26,6 @@ int main(int argc, char *argv[])
     );
 
     input.close();
-
-    // std::cout << "Read " << bytes.size() << " bytes using iterators." << std::endl;
-    // for (int i = 0; i < bytes.size(); i++) {
-    //         std::cout << bytes[i] << " ";
-    //     }
 
     executeBin(Emu, bytes);
 

@@ -5,7 +5,6 @@
 #include <iostream>
 #include <array>
 #include "emu.h"
-//void testGraphics();
 
 struct Graphics {
     SDL_Window* window;
